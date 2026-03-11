@@ -1,0 +1,36 @@
+{
+  "tokenizer_path": "C:\\Users\\ulas\\Desktop\\LLM_Project\\tokenizer\\philosopher_bpe.json",
+  "vocab_size": 8000,
+  "special_tokens": [
+    "[PAD]",
+    "[UNK]",
+    "[BOS]",
+    "[EOS]",
+    "[NIETZSCHE]",
+    "[HUME]",
+    "[PLATO]",
+    "[KANT]",
+    "[ARISTOTLE]"
+  ],
+  "special_token_ids": {
+    "[PAD]": 0,
+    "[UNK]": 1,
+    "[BOS]": 2,
+    "[EOS]": 3,
+    "[NIETZSCHE]": 4,
+    "[HUME]": 5,
+    "[PLATO]": 6,
+    "[KANT]": 7,
+    "[ARISTOTLE]": 8
+  },
+  "author_token_ids": {
+    "[NIETZSCHE]": 4,
+    "[HUME]": 5,
+    "[PLATO]": 6,
+    "[KANT]": 7,
+    "[ARISTOTLE]": 8
+  },
+  "median_tokens_per_sentence": 38.0,
+  "p95_tokens_per_sentence": 89.0,
+  "recommended_context_length": 121
+}
