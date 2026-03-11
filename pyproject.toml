@@ -1,0 +1,54 @@
+[project]
+name = "philosopher-gpt"
+version = "0.1.0"
+description = "Decoder-only transformer trained on philosophical texts for author-conditional generation"
+requires-python = ">=3.10"
+
+dependencies = [
+    # ── Core ML ──────────────────────────────────────────────
+    "torch>=2.2.0",           # PyTorch — model training and inference
+    "torchvision>=0.17.0",    # Required by some torch utilities
+
+    # ── Tokenizer ────────────────────────────────────────────
+    "tokenizers>=0.19.0",     # HuggingFace BPE tokenizer trainer
+
+    # ── Data & EDA ───────────────────────────────────────────
+    "pandas>=2.1.0",          # CSV loading and manipulation
+    "numpy>=1.26.0",          # Numerical operations
+    "scikit-learn>=1.4.0",    # train_test_split (stratified)
+
+    # ── Visualization ────────────────────────────────────────
+    "matplotlib>=3.8.0",      # Plotting
+    "seaborn>=0.13.0",        # Statistical visualizations
+
+    # ── Notebook ─────────────────────────────────────────────
+    "jupyter>=1.0.0",         # Jupyter notebook server
+    "ipykernel>=6.29.0",      # Kernel for VS Code / Jupyter
+
+    # ── Training Utilities ───────────────────────────────────
+    "tqdm>=4.66.0",           # Progress bars in training loop
+    "tensorboard>=2.16.0",    # Loss curve logging (optional but recommended)
+]
+
+[project.optional-dependencies]
+dev = [
+    "ipywidgets>=8.1.0",      # Interactive widgets in notebooks
+    "rich>=13.7.0",           # Pretty terminal output
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = []
+
+[tool.uv]
+# Use uv's default resolver; pin for reproducibility with `uv lock`
+package = false
+
+[dependency-groups]
+dev = [
+    "ipywidgets>=8.1.0",
+    "rich>=13.7.0",
+]
