@@ -37,14 +37,17 @@ Run them top-to-bottom; each notebook saves outputs consumed by the next.
 ### 04 — Dataset and DataLoader (`notebooks/04_dataset_dataloader.ipynb`)
 - [x] Pre-tokenise all splits into flat `torch.LongTensor` (tokenise once, reuse)
 - [x] `PhilosopherDataset`: sliding window, `input_ids` / `target_ids` / `author_id`
-- [x] `DataLoader`: `batch_size=32`, `shuffle=True` (train), `num_workers=0` (Windows)
+- [x] `PhilosopherDataset.__init__` precomputes `self.sample_author_ids` (shape `n_samples`) for efficient sampler weight calculation
+- [x] **Balanced sampling**: `WeightedRandomSampler` with inverse-frequency weights — Hume raw ~42% → ~20% per epoch
+- [x] `DataLoader`: `batch_size=32`, `sampler=WeightedRandomSampler` (train), `num_workers=0` (Windows)
+- [x] Author distribution verified: before/after cell confirms each author ≈ 20% in balanced loader
 - [x] Batch shape verification `(B=32, T=256)`
 - [x] Confirm target = input shifted by 1 (causal LM)
-- [x] Export `models/dataset.py` with `build_loaders()` helper
+- [x] Export `models/dataset.py` with `build_loaders(balanced=False)` helper
 
 ---
 
-## Phase 2: Model Architecture
+## Phase 2A: Transformer Architecture
 
 ### 05 — Model Architecture (`notebooks/05_model_architecture.ipynb`)
 - [x] `MultiHeadCausalAttention`: fused QKV, causal mask buffer, scaled dot-product
@@ -60,10 +63,27 @@ Run them top-to-bottom; each notebook saves outputs consumed by the next.
 
 ---
 
-## Phase 3: Training Loop and Validation
+## Phase 2B: RNN/LSTM Alternative Architecture
+
+### 05_rnn — Model Architecture RNN (`notebooks/05_model_architecture_rnn.ipynb`)
+- [x] `RNNConfig` dataclass: `d_model=384`, `n_layers=2`, `rnn_type='LSTM'`
+- [x] `AuthorEmbedding`: identical to transformer version (architecture-agnostic)
+- [x] `PhilosopherRNN`: `token_emb → (+author_emb) → dropout → nn.LSTM → LayerNorm → lm_head`
+- [x] Weight-tied LM head (same trick as transformer)
+- [x] `init_hidden()` helper: zero-state `(h0, c0)` on correct device
+- [x] Causal property verified (naturally causal — no masking needed)
+- [x] Shape tests; parameter breakdown (~3 M params vs ~10 M for transformer)
+- [x] Export `models/model_rnn.py`
+
+**Nano config:** `d_model=384`, `n_layers=2`, `context_length=256` → ~3 M params
+
+---
+
+## Phase 3A: Transformer Training
 
 ### 06 — Training Loop (`notebooks/06_training_loop.ipynb`)
 - [x] Overfit test: 200 steps on 1 batch — confirms model can learn
+- [x] `build_loaders(balanced=True)` — WeightedRandomSampler active
 - [x] AdamW with separate weight-decay groups (no decay on biases / LayerNorm)
 - [x] Cosine LR schedule with linear warmup (`warmup_steps=200`)
 - [x] Mixed-precision training via `torch.cuda.amp` (disabled on CPU)
@@ -74,7 +94,23 @@ Run them top-to-bottom; each notebook saves outputs consumed by the next.
 
 ---
 
-## Phase 4: Generation and Evaluation
+## Phase 3B: RNN Training
+
+### 06_rnn — Training Loop RNN (`notebooks/06_training_loop_rnn.ipynb`)
+- [x] `build_loaders(balanced=True)` — same balanced sampler as transformer
+- [x] Overfit test on 1 batch — confirms LSTM can learn
+- [x] **Truncated BPTT**: hidden state detached between batches (`hidden.detach()`)
+- [x] Hidden state reset at epoch boundary (when DataLoader exhausted)
+- [x] AdamW with separate weight-decay groups (same strategy as transformer)
+- [x] Cosine LR schedule with linear warmup
+- [x] Mixed-precision via `torch.cuda.amp` (disabled on CPU)
+- [x] Gradient clipping at norm 1.0
+- [x] Evaluate val loss every 100 steps; save best checkpoint to `checkpoints/rnn_best_model.pt`
+- [x] Loss curves saved to `checkpoints/rnn_loss_curves.png`
+
+---
+
+## Phase 4A: Transformer Generation and Evaluation
 
 ### 07 — Generation and Evaluation (`notebooks/07_generation_eval.ipynb`)
 - [x] `generate()`: top-p nucleus sampling + temperature control (`torch.inference_mode`)
@@ -83,6 +119,36 @@ Run them top-to-bottom; each notebook saves outputs consumed by the next.
 - [x] Author attribution test: TF-IDF + Logistic Regression classifier on generated text
 - [x] Confusion matrix; Jaccard vocabulary overlap heatmap
 - [x] Target: attribution accuracy > 60% (random baseline = 20%)
+
+---
+
+## Phase 4B: RNN Generation and Evaluation
+
+### 07_rnn — Generation and Evaluation RNN (`notebooks/07_generation_eval_rnn.ipynb`)
+- [x] Stateful `generate()`: carries LSTM hidden state between steps (O(d_model) memory)
+- [x] Top-p nucleus sampling + temperature (same hyperparameters as transformer)
+- [x] Author-conditional generation for all 5 philosophers
+- [x] Temperature sensitivity sweep
+- [x] Author attribution: TF-IDF + LR classifier trained on real text, tested on RNN-generated
+- [x] Confusion matrix saved to `checkpoints/rnn_confusion_matrix.png`
+
+---
+
+## Phase 4C: Architecture Comparison
+
+### 08 — Transformer vs RNN Comparison (`notebooks/08_transformer_vs_rnn_comparison.ipynb`)
+- [x] Parameter count comparison (bar chart): ~10 M GPT vs ~3 M LSTM
+- [x] Forward pass speed benchmark (CUDA-sync-aware, warmup + timed runs)
+- [x] Computational complexity plots: O(T²) transformer vs O(T) LSTM
+- [x] Context access visualization: attention grid vs hidden-state memory decay
+- [x] 15-row comparison table (context, masking, parallelism, gradients, interpretability…)
+- [x] What RNN misses vs transformer:
+  - Long-range context (main answer) — hidden state is fixed-size bottleneck
+  - Training parallelism — LSTM is sequential, cannot use GPU fully
+  - Gradient flow — backprop through T steps, vanishing gradients possible
+  - Interpretability — no attention maps
+  - Scalability — hidden state bottleneck grows worse at larger d_model
+- [x] What RNN does better: O(1) inference memory, streaming, fewer params
 
 ---
 
